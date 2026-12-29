@@ -1,0 +1,56 @@
+name: Self-hosted image
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency: self-hosted-${{ github.ref }}
+
+jobs:
+  image:
+    if: github.repository == 'perqin/agent2web'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/perqin/agent2web
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build the image
+        run: docker build -f self-hosted/Dockerfile -t "$IMAGE:latest" -t "$IMAGE:$GITHUB_SHA" .
+      - name: Test Compose with and without optional secrets
+        env:
+          COMPOSE_FILE: self-hosted/compose.example.yaml
+        run: |
+          A2W_SECRET=$(openssl rand -hex 32)
+          A2W_ADMIN_PASSWORD=$(openssl rand -hex 16)
+          export A2W_SECRET A2W_ADMIN_PASSWORD
+          base=http://127.0.0.1:8787
+          trap 'docker compose down -v' EXIT
+          docker compose up -d --pull never
+          curl -fsS --retry 10 --retry-delay 1 --retry-all-errors "$base/healthz"
+
+          A2W_API_TOKEN=$(openssl rand -hex 32)
+          A2W_ADMIN_TOTP_SECRET=$(openssl rand 10 | base32)
+          export A2W_API_TOKEN A2W_ADMIN_TOTP_SECRET
+          docker compose up -d --pull never
+          curl -fsS --retry 10 --retry-delay 1 --retry-all-errors "$base/admin/login" | grep 'name="totp"'
+          curl -fsS "$base/mcp" -H "Authorization: Bearer $A2W_API_TOKEN" \
+            -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | grep site_publish > /dev/null
+      - uses: docker/login-action@v4
+        if: github.event_name == 'push'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish to GitHub Packages
+        if: github.event_name == 'push'
+        run: |
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:latest"

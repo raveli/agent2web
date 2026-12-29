@@ -1,0 +1,22 @@
+{
+  "name": "agent2web",
+  "main": "build/worker.bundle.js",
+  "no_bundle": true,
+  "compatibility_date": "2026-07-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "agent2web" }
+  ],
+  "r2_buckets": [
+    { "binding": "BLOBS", "bucket_name": "agent2web-sites" }
+  ],
+  "triggers": { "crons": ["0 4 * * *"] },
+  "secrets": {
+    "required": ["A2W_SECRET", "A2W_ADMIN_PASSWORD_HASH"]
+  },
+  "vars": {
+    "A2W_PUBLIC_URL": "",
+    "A2W_SITES_BASE_DOMAIN": "",
+    "A2W_MAX_SITE_BYTES": "26214400"
+  }
+}
