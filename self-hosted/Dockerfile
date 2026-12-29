@@ -9,7 +9,7 @@ COPY test/ ./test/
 RUN npm run build
 
 FROM docker.io/cloudflare/workerd:latest
-LABEL org.opencontainers.image.source="https://github.com/perqin/agent2web" \
+LABEL org.opencontainers.image.source="https://github.com/raveli/agent2web" \
       org.opencontainers.image.title="agent2web" \
       org.opencontainers.image.licenses="MIT"
 # The distroless runtime has no shell. Both of these binaries are static.
