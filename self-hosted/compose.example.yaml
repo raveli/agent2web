@@ -1,0 +1,20 @@
+services:
+  agent2web:
+    image: ghcr.io/perqin/agent2web:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8787:8787"
+    environment:
+      A2W_SECRET: ${A2W_SECRET:?Set A2W_SECRET in .env}
+      A2W_ADMIN_PASSWORD_HASH: ${A2W_ADMIN_PASSWORD_HASH:-}
+      A2W_ADMIN_PASSWORD: ${A2W_ADMIN_PASSWORD:-}
+      A2W_API_TOKEN: ${A2W_API_TOKEN:-}
+      A2W_ADMIN_TOTP_SECRET: ${A2W_ADMIN_TOTP_SECRET:-}
+      A2W_PUBLIC_URL: ${A2W_PUBLIC_URL:-}
+      A2W_SITES_BASE_DOMAIN: ${A2W_SITES_BASE_DOMAIN:-}
+      A2W_MAX_SITE_BYTES: ${A2W_MAX_SITE_BYTES:-}
+    volumes:
+      - agent2web-data:/data
+
+volumes:
+  agent2web-data:
